@@ -1,0 +1,14 @@
+# Dependencias
+/vendor/
+/node_modules/
+
+# Empaquetado
+/dist/
+*.zip
+
+# Entorno / editor
+.env
+.DS_Store
+.idea/
+.vscode/
+*.log

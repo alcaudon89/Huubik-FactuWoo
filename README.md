@@ -1,0 +1,54 @@
+# HazloListo · Facturación VeriFactu (plugin WooCommerce)
+
+Plugin de WordPress/WooCommerce que emite facturas **VeriFactu** de los pedidos de la tienda a
+través de la API M2M de **HazloListo** (ERP). Es la primera pieza del funnel WooCommerce → ERP
+descrito en `docs/proyecto-woocommerce.md` del repositorio del ERP.
+
+## Qué hace (v0.1.0 — MVP)
+
+- **Emisión automática** al pasar el pedido a *Procesando* (pagado) o *Completado* (configurable).
+- **Upsert del cliente** por id externo (`PUT /v1/clients/external/woocommerce/{id}`) → obtiene `cliente_id`.
+- **Mapeo pedido → factura**: líneas de productos, envío y comisiones, en **céntimos** y base neta;
+  **F1** (completa) si hay NIF o **F2** (simplificada) si no.
+- **Crear + emitir** (`POST /v1/facturas` idempotente por pedido → `POST /v1/facturas/{id}/emitir`).
+- **PDF con QR** enlazado en el pedido (`POST /v1/facturas/{id}/enlace-pdf`).
+- **Checkout**: campo NIF/CIF + casilla "Quiero factura completa" (checkout clásico).
+- **Reembolso total → rectificativa** (`POST /v1/facturas/{id}/rectificar` + emitir).
+- **Mapeo de impuestos** opcional: tasa IVA → `tax_code` del catálogo `GET /v1/impuestos`
+  (para exentas E1–E6, ISP, intracomunitario).
+- Procesado **asíncrono** vía Action Scheduler (incluido en WooCommerce) con caída a síncrono.
+
+## Requisitos
+
+- WordPress ≥ 6.2, WooCommerce ≥ 7.0, PHP ≥ 7.4.
+- Un tenant/emisor en HazloListo con credenciales **M2M** (OAuth2 client_credentials) de origen
+  `woocommerce`, y una **serie** con actividad + tipo AEAT configurados.
+
+## Configuración
+
+WooCommerce → Ajustes → **HazloListo**: URL de la API, Client ID/Secret, origen, emisor (UUID),
+serie (UUID), disparador, mapa de IVA y captura de NIF.
+
+## Estructura
+
+```
+hazlolisto-verifactu.php      Bootstrap y cabecera del plugin
+includes/
+  class-hlvf-plugin.php       Orquestador (hooks de estado, reembolsos, async)
+  class-hlvf-settings.php     Pestaña de ajustes en WooCommerce
+  class-hlvf-api-client.php   Cliente OAuth2 M2M + endpoints
+  class-hlvf-invoicer.php     Mapeo pedido → factura + emisión
+  class-hlvf-checkout.php     Campos de checkout (NIF, factura completa)
+  class-hlvf-refunds.php      Reembolso → rectificativa
+  class-hlvf-order-admin.php  Metabox y acción de emisión manual
+  class-hlvf-logger.php       Logs (WooCommerce)
+uninstall.php                 Limpieza de opciones
+```
+
+## Pendiente (siguientes fases)
+
+- Checkout de **bloques** (Store API additional fields).
+- Rectificativa por **reembolso parcial** (mapeo de importes por línea).
+- Validación **VIES** en vivo en el checkout (hoy formato + validación en el ERP).
+- **Metering/tiers** y onboarding self-service (Fase 2 del proyecto).
+- Empaquetado y publicación en WordPress.org.
