@@ -37,6 +37,19 @@ add_action(
 );
 
 /**
+ * Actualizaciones OTA (GitHub Releases). Se registra siempre, aunque WooCommerce no esté activo,
+ * para que el propio plugin pueda actualizarse.
+ */
+add_action(
+	'init',
+	function () {
+		require_once HLVF_PATH . 'includes/class-hlvf-updater.php';
+		( new HLVF_Updater( HLVF_FILE ) )->register();
+	},
+	1
+);
+
+/**
  * Arranca el plugin cuando WordPress ha cargado los plugins, solo si WooCommerce está activo.
  */
 add_action(

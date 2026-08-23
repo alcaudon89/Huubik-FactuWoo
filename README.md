@@ -24,6 +24,24 @@ descrito en `docs/proyecto-woocommerce.md` del repositorio del ERP.
 - Un tenant/emisor en HazloListo con credenciales **M2M** (OAuth2 client_credentials) de origen
   `woocommerce`, y una **serie** con actividad + tipo AEAT configurados.
 
+## Actualizaciones OTA
+
+El plugin se actualiza **por aire desde GitHub Releases** (no depende de WordPress.org). El
+comprobador (`includes/class-hlvf-updater.php`) consulta el último *release* de
+`alcaudon89/woocommerce-hazlolisto`, y si hay una versión mayor la ofrece en el flujo estándar de
+actualización de plugins de WordPress (con su "Ver detalles" y su botón de actualizar).
+
+Publicar una nueva versión:
+
+1. Sube la versión en la cabecera de `hazlolisto-verifactu.php` (`Version:`) y en `HLVF_VERSION`.
+2. `git commit` + `git push`.
+3. Crea el release con el ZIP empaquetado:
+   ```sh
+   git archive --format=zip --prefix=woocommerce-hazlolisto/ -o dist/hazlolisto-verifactu.zip HEAD
+   gh release create vX.Y.Z dist/hazlolisto-verifactu.zip --title "vX.Y.Z" --notes "Cambios…"
+   ```
+   El tag (`vX.Y.Z`) es la versión que ven los sitios instalados.
+
 ## Configuración
 
 WooCommerce → Ajustes → **HazloListo**: URL de la API, Client ID/Secret, origen, emisor (UUID),

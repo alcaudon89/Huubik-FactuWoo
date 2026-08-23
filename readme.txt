@@ -41,4 +41,4 @@ El campo de NIF está soportado en el checkout clásico. El checkout de bloques 
 == Changelog ==
 
 = 0.1.0 =
-* Versión inicial: emisión automática (F1/F2), campo NIF en checkout, PDF en el pedido, rectificativa por reembolso total y mapeo opcional de impuestos.
+* Versión inicial: emisión automática (F1/F2), campo NIF en checkout, PDF en el pedido, rectificativa por reembolso total, mapeo opcional de impuestos y actualizaciones OTA vía GitHub Releases.
