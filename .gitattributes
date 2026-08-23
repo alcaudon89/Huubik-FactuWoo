@@ -1,0 +1,5 @@
+# Normaliza finales de línea a LF (repo PHP multiplataforma).
+* text=auto eol=lf
+*.php text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
