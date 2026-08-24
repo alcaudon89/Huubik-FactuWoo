@@ -11,7 +11,9 @@ descrito en `docs/proyecto-woocommerce.md` del repositorio del ERP.
 - **Mapeo pedido → factura**: líneas de productos, envío y comisiones, en **céntimos** y base neta;
   **F1** (completa) si hay NIF o **F2** (simplificada) si no.
 - **Crear + emitir** (`POST /v1/facturas` idempotente por pedido → `POST /v1/facturas/{id}/emitir`).
-- **PDF con QR** enlazado en el pedido (`POST /v1/facturas/{id}/enlace-pdf`).
+- **PDF con QR** descargado y **guardado localmente** en `wp-content/uploads/hazlolisto-facturas/`
+  (listado de directorio bloqueado + nombre no adivinable); el enlace del pedido apunta al archivo
+  local permanente, con *fallback* al enlace firmado remoto (`POST /v1/facturas/{id}/enlace-pdf`).
 - **Checkout**: campo NIF/CIF + casilla "Quiero factura completa" (checkout clásico).
 - **Reembolso total → rectificativa** (`POST /v1/facturas/{id}/rectificar` + emitir).
 - **Mapeo de impuestos** opcional: tasa IVA → `tax_code` del catálogo `GET /v1/impuestos`
@@ -55,10 +57,12 @@ includes/
   class-hlvf-plugin.php       Orquestador (hooks de estado, reembolsos, async)
   class-hlvf-settings.php     Pestaña de ajustes en WooCommerce
   class-hlvf-api-client.php   Cliente OAuth2 M2M + endpoints
-  class-hlvf-invoicer.php     Mapeo pedido → factura + emisión
+  class-hlvf-invoicer.php     Mapeo pedido → factura + emisión + guardado del PDF
+  class-hlvf-storage.php      Almacén local de PDF en uploads (carpeta protegida)
   class-hlvf-checkout.php     Campos de checkout (NIF, factura completa)
   class-hlvf-refunds.php      Reembolso → rectificativa
   class-hlvf-order-admin.php  Metabox y acción de emisión manual
+  class-hlvf-updater.php      Actualizaciones OTA (GitHub Releases)
   class-hlvf-logger.php       Logs (WooCommerce)
 uninstall.php                 Limpieza de opciones
 ```

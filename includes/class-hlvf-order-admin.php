@@ -67,6 +67,10 @@ class HLVF_Order_Admin {
 			}
 			if ( $abono ) {
 				echo '<p><strong>' . esc_html__( 'Rectificativa:', 'hazlolisto-verifactu' ) . '</strong> ' . esc_html( $abono ) . '</p>';
+				$abono_pdf = $order->get_meta( HLVF_Refunds::META_ABONO_PDF_URL );
+				if ( $abono_pdf ) {
+					echo '<p><a href="' . esc_url( $abono_pdf ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ver PDF del abono', 'hazlolisto-verifactu' ) . '</a></p>';
+				}
 			}
 		} elseif ( 'error' === $status ) {
 			echo '<p style="color:#b32d2e;"><strong>' . esc_html__( 'Error al facturar', 'hazlolisto-verifactu' ) . '</strong></p>';

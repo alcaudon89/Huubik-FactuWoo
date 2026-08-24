@@ -3,7 +3,7 @@
  * Plugin Name:       HazloListo · Facturación VeriFactu
  * Plugin URI:        https://hazlolisto.com
  * Description:       Emite facturas VeriFactu de tus pedidos WooCommerce a través de HazloListo (factura completa o simplificada, envío a la AEAT, PDF con QR y rectificativas por reembolso).
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            LunorLabs
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HLVF_VERSION', '0.1.0' );
+define( 'HLVF_VERSION', '0.2.0' );
 define( 'HLVF_FILE', __FILE__ );
 define( 'HLVF_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HLVF_URL', plugin_dir_url( __FILE__ ) );
@@ -70,6 +70,7 @@ add_action(
 		require_once HLVF_PATH . 'includes/class-hlvf-logger.php';
 		require_once HLVF_PATH . 'includes/class-hlvf-settings.php';
 		require_once HLVF_PATH . 'includes/class-hlvf-api-client.php';
+		require_once HLVF_PATH . 'includes/class-hlvf-storage.php';
 		require_once HLVF_PATH . 'includes/class-hlvf-invoicer.php';
 		require_once HLVF_PATH . 'includes/class-hlvf-checkout.php';
 		require_once HLVF_PATH . 'includes/class-hlvf-refunds.php';

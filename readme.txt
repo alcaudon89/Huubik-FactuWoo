@@ -4,7 +4,7 @@ Tags: woocommerce, facturas, verifactu, aeat, invoicing
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,9 @@ En el panel de HazloListo (o te las facilita tu proveedor). Son de tipo OAuth2 c
 El campo de NIF está soportado en el checkout clásico. El checkout de bloques llegará en una versión posterior.
 
 == Changelog ==
+
+= 0.2.0 =
+* El PDF de cada factura (y de la rectificativa) se **descarga y guarda** en `wp-content/uploads/hazlolisto-facturas/`, con listado de directorio bloqueado y nombre no adivinable. El enlace del pedido apunta al archivo local permanente (con fallback al enlace firmado remoto).
 
 = 0.1.0 =
 * Versión inicial: emisión automática (F1/F2), campo NIF en checkout, PDF en el pedido, rectificativa por reembolso total, mapeo opcional de impuestos y actualizaciones OTA vía GitHub Releases.

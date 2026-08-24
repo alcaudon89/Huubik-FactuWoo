@@ -194,6 +194,50 @@ class HLVF_Api_Client {
 	}
 
 	/**
+	 * Descarga el PDF de la factura en bruto (bytes). Reintenta una vez con token fresco si recibe 401.
+	 *
+	 * @param string $factura_id UUID.
+	 * @param bool   $retry      Uso interno.
+	 * @return string|WP_Error Bytes del PDF o error.
+	 */
+	public function get_pdf( string $factura_id, bool $retry = true ) {
+		$token = $this->get_token();
+		if ( is_wp_error( $token ) ) {
+			return $token;
+		}
+
+		$response = wp_remote_get(
+			$this->base . '/v1/facturas/' . rawurlencode( $factura_id ) . '/pdf',
+			array(
+				'timeout' => 30,
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $token,
+					'Accept'        => 'application/pdf',
+				),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 401 === $code && $retry ) {
+			delete_transient( self::TOKEN_TRANSIENT );
+			return $this->get_pdf( $factura_id, false );
+		}
+		if ( $code < 200 || $code >= 300 ) {
+			$data = json_decode( wp_remote_retrieve_body( $response ), true );
+			return new WP_Error( 'hlvf_http_' . $code, $this->error_message( $data, $code ) );
+		}
+
+		$body = wp_remote_retrieve_body( $response );
+		if ( '' === $body ) {
+			return new WP_Error( 'hlvf_empty_pdf', __( 'El PDF descargado llegó vacío.', 'hazlolisto-verifactu' ) );
+		}
+		return $body;
+	}
+
+	/**
 	 * Extrae un mensaje legible del cuerpo de error de la API.
 	 *
 	 * @param mixed $data Cuerpo decodificado.

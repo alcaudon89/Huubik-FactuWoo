@@ -16,6 +16,7 @@ class HLVF_Invoicer {
 	public const META_FACTURA_ID = '_hlvf_factura_id';
 	public const META_NUMERO     = '_hlvf_numero';
 	public const META_PDF_URL    = '_hlvf_pdf_url';
+	public const META_PDF_PATH   = '_hlvf_pdf_path';
 	public const META_STATUS     = '_hlvf_status';
 	public const META_ERROR      = '_hlvf_error';
 	public const META_NIF        = '_hlvf_nif';
@@ -109,10 +110,7 @@ class HLVF_Invoicer {
 		$order->update_meta_data( self::META_STATUS, 'emitida' );
 		$order->delete_meta_data( self::META_ERROR );
 
-		$enlace = $this->api->enlace_pdf( $factura_id );
-		if ( ! is_wp_error( $enlace ) && ! empty( $enlace['url'] ) ) {
-			$order->update_meta_data( self::META_PDF_URL, esc_url_raw( $enlace['url'] ) );
-		}
+		$this->store_pdf( $order, $factura_id, (string) ( $emitida['numero'] ?? $factura_id ) );
 
 		$order->add_order_note(
 			sprintf(
@@ -126,6 +124,39 @@ class HLVF_Invoicer {
 		HLVF_Logger::info( 'Factura emitida', array( 'order' => $order->get_id(), 'numero' => $emitida['numero'] ?? null ) );
 
 		return $emitida;
+	}
+
+	/**
+	 * Descarga el PDF de la factura y lo guarda en la carpeta local protegida. Si la descarga o el
+	 * guardado fallan, cae al enlace público firmado (caducable) para no dejar el pedido sin PDF.
+	 *
+	 * @param WC_Order $order      Pedido.
+	 * @param string   $factura_id UUID de la factura.
+	 * @param string   $etiqueta   Etiqueta para el nombre de archivo (número de factura).
+	 */
+	private function store_pdf( WC_Order $order, string $factura_id, string $etiqueta ): void {
+		$bytes = $this->api->get_pdf( $factura_id );
+		if ( ! is_wp_error( $bytes ) ) {
+			$saved = HLVF_Storage::save_pdf( $bytes, $etiqueta );
+			if ( ! is_wp_error( $saved ) ) {
+				$previo = (string) $order->get_meta( self::META_PDF_PATH );
+				if ( '' !== $previo && $previo !== $saved['path'] ) {
+					HLVF_Storage::delete( $previo );
+				}
+				$order->update_meta_data( self::META_PDF_URL, esc_url_raw( $saved['url'] ) );
+				$order->update_meta_data( self::META_PDF_PATH, $saved['path'] );
+				return;
+			}
+			HLVF_Logger::error( 'No se pudo guardar el PDF local', array( 'order' => $order->get_id(), 'error' => $saved->get_error_message() ) );
+		} else {
+			HLVF_Logger::error( 'No se pudo descargar el PDF', array( 'order' => $order->get_id(), 'error' => $bytes->get_error_message() ) );
+		}
+
+		// Fallback: enlace firmado remoto (caduca, pero deja algo utilizable al momento).
+		$enlace = $this->api->enlace_pdf( $factura_id );
+		if ( ! is_wp_error( $enlace ) && ! empty( $enlace['url'] ) ) {
+			$order->update_meta_data( self::META_PDF_URL, esc_url_raw( $enlace['url'] ) );
+		}
 	}
 
 	/**

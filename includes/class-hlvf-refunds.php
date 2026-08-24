@@ -16,8 +16,10 @@ defined( 'ABSPATH' ) || exit;
  */
 class HLVF_Refunds {
 
-	public const META_ABONO_ID     = '_hlvf_abono_id';
-	public const META_ABONO_NUMERO = '_hlvf_abono_numero';
+	public const META_ABONO_ID       = '_hlvf_abono_id';
+	public const META_ABONO_NUMERO   = '_hlvf_abono_numero';
+	public const META_ABONO_PDF_URL  = '_hlvf_abono_pdf_url';
+	public const META_ABONO_PDF_PATH = '_hlvf_abono_pdf_path';
 
 	private HLVF_Api_Client $api;
 
@@ -92,6 +94,16 @@ class HLVF_Refunds {
 
 		$order->update_meta_data( self::META_ABONO_ID, $abono_id );
 		$order->update_meta_data( self::META_ABONO_NUMERO, (string) ( $emitido['numero'] ?? '' ) );
+
+		$bytes = $this->api->get_pdf( $abono_id );
+		if ( ! is_wp_error( $bytes ) ) {
+			$saved = HLVF_Storage::save_pdf( $bytes, (string) ( $emitido['numero'] ?? $abono_id ) );
+			if ( ! is_wp_error( $saved ) ) {
+				$order->update_meta_data( self::META_ABONO_PDF_URL, esc_url_raw( $saved['url'] ) );
+				$order->update_meta_data( self::META_ABONO_PDF_PATH, $saved['path'] );
+			}
+		}
+
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: credit note number */
