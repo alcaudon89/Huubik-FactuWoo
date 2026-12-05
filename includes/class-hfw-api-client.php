@@ -1,8 +1,8 @@
 <?php
 /**
- * Cliente HTTP de la API M2M de HazloListo (OAuth2 client_credentials).
+ * Cliente HTTP de la API M2M de Huubik (OAuth2 client_credentials).
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,18 +10,18 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Encapsula la autenticación y las llamadas a los endpoints que usa el plugin.
  */
-class HLVF_Api_Client {
+class HFW_Api_Client {
 
-	private const TOKEN_TRANSIENT = 'hlvf_access_token';
+	private const TOKEN_TRANSIENT = 'hfw_access_token';
 
 	private string $base;
 	private string $client_id;
 	private string $client_secret;
 
 	public function __construct() {
-		$this->base          = rtrim( (string) HLVF_Settings::get( 'api_base_url', 'https://api.hazlolisto.com' ), '/' );
-		$this->client_id     = trim( (string) HLVF_Settings::get( 'client_id' ) );
-		$this->client_secret = (string) HLVF_Settings::get( 'client_secret' );
+		$this->base          = rtrim( (string) HFW_Settings::get( 'api_base_url', 'https://api.huubik.app' ), '/' );
+		$this->client_id     = trim( (string) HFW_Settings::get( 'client_id' ) );
+		$this->client_secret = (string) HFW_Settings::get( 'client_secret' );
 	}
 
 	/**
@@ -39,7 +39,7 @@ class HLVF_Api_Client {
 		}
 
 		if ( '' === $this->client_id || '' === $this->client_secret ) {
-			return new WP_Error( 'hlvf_no_credentials', __( 'Faltan credenciales de la API.', 'hazlolisto-verifactu' ) );
+			return new WP_Error( 'hfw_no_credentials', __( 'Faltan credenciales de la API.', 'huubik-factuwoo' ) );
 		}
 
 		$response = wp_remote_post(
@@ -65,7 +65,7 @@ class HLVF_Api_Client {
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		if ( 200 !== (int) $code || empty( $data['access_token'] ) ) {
-			return new WP_Error( 'hlvf_token_failed', $this->error_message( $data, $code ) );
+			return new WP_Error( 'hfw_token_failed', $this->error_message( $data, $code ) );
 		}
 
 		$ttl = max( 60, (int) ( $data['expires_in'] ?? 3600 ) - 60 );
@@ -117,7 +117,7 @@ class HLVF_Api_Client {
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		if ( $code < 200 || $code >= 300 ) {
-			return new WP_Error( 'hlvf_http_' . $code, $this->error_message( $data, $code ), array( 'status' => $code ) );
+			return new WP_Error( 'hfw_http_' . $code, $this->error_message( $data, $code ), array( 'status' => $code ) );
 		}
 
 		return is_array( $data ) ? $data : array();
@@ -131,7 +131,7 @@ class HLVF_Api_Client {
 	 * @return array|WP_Error
 	 */
 	public function upsert_client( string $id_externo, array $data ) {
-		$origen = rawurlencode( (string) HLVF_Settings::get( 'origen', 'woocommerce' ) );
+		$origen = rawurlencode( (string) HFW_Settings::get( 'origen', 'woocommerce' ) );
 		return $this->request( 'PUT', '/v1/clients/external/' . $origen . '/' . rawurlencode( $id_externo ), $data );
 	}
 
@@ -141,13 +141,13 @@ class HLVF_Api_Client {
 	 * @return array|WP_Error
 	 */
 	public function get_impuestos() {
-		$cached = get_transient( 'hlvf_impuestos' );
+		$cached = get_transient( 'hfw_impuestos' );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
 		$data = $this->request( 'GET', '/v1/impuestos' );
 		if ( ! is_wp_error( $data ) ) {
-			set_transient( 'hlvf_impuestos', $data, HOUR_IN_SECONDS );
+			set_transient( 'hfw_impuestos', $data, HOUR_IN_SECONDS );
 		}
 		return $data;
 	}
@@ -227,12 +227,12 @@ class HLVF_Api_Client {
 		}
 		if ( $code < 200 || $code >= 300 ) {
 			$data = json_decode( wp_remote_retrieve_body( $response ), true );
-			return new WP_Error( 'hlvf_http_' . $code, $this->error_message( $data, $code ) );
+			return new WP_Error( 'hfw_http_' . $code, $this->error_message( $data, $code ) );
 		}
 
 		$body = wp_remote_retrieve_body( $response );
 		if ( '' === $body ) {
-			return new WP_Error( 'hlvf_empty_pdf', __( 'El PDF descargado llegó vacío.', 'hazlolisto-verifactu' ) );
+			return new WP_Error( 'hfw_empty_pdf', __( 'El PDF descargado llegó vacío.', 'huubik-factuwoo' ) );
 		}
 		return $body;
 	}
@@ -258,6 +258,6 @@ class HLVF_Api_Client {
 			}
 		}
 		/* translators: %s: HTTP status code */
-		return sprintf( __( 'Error HTTP %s', 'hazlolisto-verifactu' ), (string) $code );
+		return sprintf( __( 'Error HTTP %s', 'huubik-factuwoo' ), (string) $code );
 	}
 }

@@ -5,7 +5,7 @@
  * Soporta el checkout clásico (shortcode). El checkout de bloques usa otra API
  * (Store API additional fields) y queda pendiente para una fase posterior.
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,13 +13,13 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Añade, valida y persiste los campos fiscales del comprador.
  */
-class HLVF_Checkout {
+class HFW_Checkout {
 
 	/**
 	 * Registra los hooks si la captura de NIF está habilitada.
 	 */
 	public function register(): void {
-		if ( 'yes' !== HLVF_Settings::get( 'checkout_nif', 'yes' ) ) {
+		if ( 'yes' !== HFW_Settings::get( 'checkout_nif', 'yes' ) ) {
 			return;
 		}
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'add_fields' ) );
@@ -34,16 +34,16 @@ class HLVF_Checkout {
 	 * @return array
 	 */
 	public function add_fields( array $fields ): array {
-		$fields['billing']['billing_hlvf_nif'] = array(
-			'label'        => __( 'NIF / CIF (para factura)', 'hazlolisto-verifactu' ),
+		$fields['billing']['billing_hfw_nif'] = array(
+			'label'        => __( 'NIF / CIF (para factura)', 'huubik-factuwoo' ),
 			'required'     => false,
 			'class'        => array( 'form-row-wide' ),
 			'priority'     => 999,
 			'autocomplete' => 'off',
 		);
-		$fields['billing']['billing_hlvf_completa'] = array(
+		$fields['billing']['billing_hfw_completa'] = array(
 			'type'     => 'checkbox',
-			'label'    => __( 'Quiero factura completa', 'hazlolisto-verifactu' ),
+			'label'    => __( 'Quiero factura completa', 'huubik-factuwoo' ),
 			'required' => false,
 			'class'    => array( 'form-row-wide' ),
 			'priority' => 1000,
@@ -58,19 +58,19 @@ class HLVF_Checkout {
 	 * @param WP_Error $errors Colector de errores.
 	 */
 	public function validate( $data, $errors ): void {
-		$nif      = isset( $_POST['billing_hlvf_nif'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_hlvf_nif'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce ya valida el nonce del checkout.
-		$completa = ! empty( $_POST['billing_hlvf_completa'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$nif      = isset( $_POST['billing_hfw_nif'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_hfw_nif'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce ya valida el nonce del checkout.
+		$completa = ! empty( $_POST['billing_hfw_completa'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 		if ( $completa && '' === trim( $nif ) ) {
-			$errors->add( 'billing_hlvf_nif', __( 'Para emitir factura completa necesitamos tu NIF/CIF.', 'hazlolisto-verifactu' ) );
+			$errors->add( 'billing_hfw_nif', __( 'Para emitir factura completa necesitamos tu NIF/CIF.', 'huubik-factuwoo' ) );
 			return;
 		}
 
 		if ( '' !== trim( $nif ) ) {
 			$pais  = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : 'ES'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$valid = apply_filters( 'hlvf_validate_nif', $this->looks_like_valid_id( $nif, $pais ), $nif, $pais );
+			$valid = apply_filters( 'hfw_validate_nif', $this->looks_like_valid_id( $nif, $pais ), $nif, $pais );
 			if ( ! $valid ) {
-				$errors->add( 'billing_hlvf_nif', __( 'El NIF/CIF no parece válido. Revísalo o deja el campo vacío para factura simplificada.', 'hazlolisto-verifactu' ) );
+				$errors->add( 'billing_hfw_nif', __( 'El NIF/CIF no parece válido. Revísalo o deja el campo vacío para factura simplificada.', 'huubik-factuwoo' ) );
 			}
 		}
 	}
@@ -82,14 +82,14 @@ class HLVF_Checkout {
 	 * @param array    $data  Datos del checkout.
 	 */
 	public function save( $order, $data ): void {
-		if ( isset( $_POST['billing_hlvf_nif'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$nif = strtoupper( preg_replace( '/[\s\-]/', '', sanitize_text_field( wp_unslash( $_POST['billing_hlvf_nif'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( isset( $_POST['billing_hfw_nif'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$nif = strtoupper( preg_replace( '/[\s\-]/', '', sanitize_text_field( wp_unslash( $_POST['billing_hfw_nif'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			if ( '' !== $nif ) {
-				$order->update_meta_data( HLVF_Invoicer::META_NIF, $nif );
+				$order->update_meta_data( HFW_Invoicer::META_NIF, $nif );
 			}
 		}
-		if ( ! empty( $_POST['billing_hlvf_completa'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$order->update_meta_data( HLVF_Invoicer::META_COMPLETA, 'yes' );
+		if ( ! empty( $_POST['billing_hfw_completa'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$order->update_meta_data( HFW_Invoicer::META_COMPLETA, 'yes' );
 		}
 	}
 
