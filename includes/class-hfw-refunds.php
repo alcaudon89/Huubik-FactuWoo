@@ -1,12 +1,12 @@
 <?php
 /**
- * Reembolsos de WooCommerce → facturas rectificativas (abonos) en HazloListo.
+ * Reembolsos de WooCommerce → facturas rectificativas (abonos) en Huubik.
  *
  * MVP: el reembolso TOTAL genera una rectificativa al 100 % y la emite. El reembolso
  * PARCIAL deja una nota en el pedido para gestionarlo a mano (mapear importes por línea
  * al original es una fase posterior).
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,17 +14,17 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Gestiona la rectificativa asociada a un reembolso.
  */
-class HLVF_Refunds {
+class HFW_Refunds {
 
-	public const META_ABONO_ID       = '_hlvf_abono_id';
-	public const META_ABONO_NUMERO   = '_hlvf_abono_numero';
-	public const META_ABONO_PDF_URL  = '_hlvf_abono_pdf_url';
-	public const META_ABONO_PDF_PATH = '_hlvf_abono_pdf_path';
+	public const META_ABONO_ID       = '_hfw_abono_id';
+	public const META_ABONO_NUMERO   = '_hfw_abono_numero';
+	public const META_ABONO_PDF_URL  = '_hfw_abono_pdf_url';
+	public const META_ABONO_PDF_PATH = '_hfw_abono_pdf_path';
 
-	private HLVF_Api_Client $api;
+	private HFW_Api_Client $api;
 
 	public function __construct() {
-		$this->api = new HLVF_Api_Client();
+		$this->api = new HFW_Api_Client();
 	}
 
 	/**
@@ -34,7 +34,7 @@ class HLVF_Refunds {
 	 * @param int $refund_id Reembolso creado.
 	 */
 	public function on_refund( int $order_id, int $refund_id ): void {
-		if ( 'yes' !== HLVF_Settings::get( 'enabled', 'no' ) ) {
+		if ( 'yes' !== HFW_Settings::get( 'enabled', 'no' ) ) {
 			return;
 		}
 		$order = wc_get_order( $order_id );
@@ -42,7 +42,7 @@ class HLVF_Refunds {
 			return;
 		}
 
-		$factura_id = (string) $order->get_meta( HLVF_Invoicer::META_FACTURA_ID );
+		$factura_id = (string) $order->get_meta( HFW_Invoicer::META_FACTURA_ID );
 		if ( '' === $factura_id ) {
 			return; // El pedido no se facturó con este plugin.
 		}
@@ -56,7 +56,7 @@ class HLVF_Refunds {
 
 		if ( ! $es_total ) {
 			$order->add_order_note(
-				__( 'Reembolso parcial: crea la factura rectificativa correspondiente a mano en HazloListo (el abono automático solo cubre el reembolso total).', 'hazlolisto-verifactu' )
+				__( 'Reembolso parcial: crea la factura rectificativa correspondiente a mano en Huubik (el abono automático solo cubre el reembolso total).', 'huubik-factuwoo' )
 			);
 			$order->save();
 			return;
@@ -68,7 +68,7 @@ class HLVF_Refunds {
 				'tipo'   => 'r1',
 				'motivo' => sprintf(
 					/* translators: %s: order number */
-					__( 'Reembolso del pedido %s', 'hazlolisto-verifactu' ),
+					__( 'Reembolso del pedido %s', 'huubik-factuwoo' ),
 					$order->get_order_number()
 				),
 			)
@@ -80,7 +80,7 @@ class HLVF_Refunds {
 
 		$abono_id = (string) ( $abono['id'] ?? '' );
 		if ( '' === $abono_id ) {
-			$this->note_error( $order, new WP_Error( 'hlvf_no_abono_id', __( 'La API no devolvió el id del abono.', 'hazlolisto-verifactu' ) ) );
+			$this->note_error( $order, new WP_Error( 'hfw_no_abono_id', __( 'La API no devolvió el id del abono.', 'huubik-factuwoo' ) ) );
 			return;
 		}
 
@@ -97,7 +97,7 @@ class HLVF_Refunds {
 
 		$bytes = $this->api->get_pdf( $abono_id );
 		if ( ! is_wp_error( $bytes ) ) {
-			$saved = HLVF_Storage::save_pdf( $bytes, (string) ( $emitido['numero'] ?? $abono_id ) );
+			$saved = HFW_Storage::save_pdf( $bytes, (string) ( $emitido['numero'] ?? $abono_id ) );
 			if ( ! is_wp_error( $saved ) ) {
 				$order->update_meta_data( self::META_ABONO_PDF_URL, esc_url_raw( $saved['url'] ) );
 				$order->update_meta_data( self::META_ABONO_PDF_PATH, $saved['path'] );
@@ -107,13 +107,13 @@ class HLVF_Refunds {
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: credit note number */
-				__( 'Factura rectificativa emitida en HazloListo: %s', 'hazlolisto-verifactu' ),
+				__( 'Factura rectificativa emitida en Huubik: %s', 'huubik-factuwoo' ),
 				$emitido['numero'] ?? $abono_id
 			)
 		);
 		$order->save();
 
-		HLVF_Logger::info( 'Rectificativa emitida', array( 'order' => $order->get_id(), 'numero' => $emitido['numero'] ?? null ) );
+		HFW_Logger::info( 'Rectificativa emitida', array( 'order' => $order->get_id(), 'numero' => $emitido['numero'] ?? null ) );
 	}
 
 	/**
@@ -126,11 +126,11 @@ class HLVF_Refunds {
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: error message */
-				__( 'Error al emitir la rectificativa en HazloListo: %s', 'hazlolisto-verifactu' ),
+				__( 'Error al emitir la rectificativa en Huubik: %s', 'huubik-factuwoo' ),
 				$error->get_error_message()
 			)
 		);
 		$order->save();
-		HLVF_Logger::error( 'Fallo al rectificar', array( 'order' => $order->get_id(), 'error' => $error->get_error_message() ) );
+		HFW_Logger::error( 'Fallo al rectificar', array( 'order' => $order->get_id(), 'error' => $error->get_error_message() ) );
 	}
 }

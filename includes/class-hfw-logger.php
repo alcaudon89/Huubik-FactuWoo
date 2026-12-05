@@ -2,7 +2,7 @@
 /**
  * Registro de eventos del plugin (usa el logger de WooCommerce).
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,9 +10,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Envoltorio fino sobre wc_get_logger() con un canal propio.
  */
-class HLVF_Logger {
+class HFW_Logger {
 
-	private const SOURCE = 'hazlolisto-verifactu';
+	private const SOURCE = 'huubik-factuwoo';
 
 	/**
 	 * Escribe una línea de log si el logging está habilitado en los ajustes.
@@ -22,7 +22,7 @@ class HLVF_Logger {
 	 * @param array  $context Contexto adicional (se serializa a JSON).
 	 */
 	public static function log( string $message, string $level = 'info', array $context = array() ): void {
-		if ( ! HLVF_Settings::get( 'debug_log' ) && 'error' !== $level ) {
+		if ( ! HFW_Settings::get( 'debug_log' ) && 'error' !== $level ) {
 			return;
 		}
 		if ( ! function_exists( 'wc_get_logger' ) ) {

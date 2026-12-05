@@ -5,7 +5,7 @@
  * Consulta el último release publicado del repo, lo compara con la versión instalada y, si hay
  * uno más nuevo, lo ofrece por el flujo estándar de actualización de plugins de WordPress.
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,11 +13,11 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Comprobador/instalador de actualizaciones desde GitHub.
  */
-class HLVF_Updater {
+class HFW_Updater {
 
 	private const GH_OWNER  = 'alcaudon89';
-	private const GH_REPO   = 'woocommerce-hazlolisto';
-	private const CACHE_KEY = 'hlvf_gh_release';
+	private const GH_REPO   = 'Huubik-FactuWoo';
+	private const CACHE_KEY = 'hfw_gh_release';
 
 	private string $file;
 	private string $basename;
@@ -58,7 +58,7 @@ class HLVF_Updater {
 		}
 
 		$remote_version = $this->release_version( $release );
-		if ( '' === $remote_version || ! version_compare( $remote_version, HLVF_VERSION, '>' ) ) {
+		if ( '' === $remote_version || ! version_compare( $remote_version, HFW_VERSION, '>' ) ) {
 			// Sin novedad: recuerda que se comprobó (para "Ver detalles").
 			if ( isset( $transient->no_update ) ) {
 				$transient->no_update[ $this->basename ] = $this->result_object( $release, $remote_version );
@@ -94,11 +94,11 @@ class HLVF_Updater {
 
 		$version = $this->release_version( $release );
 		$info    = array(
-			'name'          => 'HazloListo · Facturación VeriFactu',
+			'name'          => 'Huubik · FactuWoo',
 			'slug'          => $this->slug,
 			'version'       => $version,
-			'author'        => '<a href="https://hazlolisto.com">LunorLabs</a>',
-			'homepage'      => 'https://hazlolisto.com',
+			'author'        => '<a href="https://huubik.app">LunorLabs</a>',
+			'homepage'      => 'https://huubik.app',
 			'download_link' => $this->package_url( $release ),
 			'sections'      => array(
 				'changelog' => $this->format_changelog( $release ),
@@ -153,7 +153,7 @@ class HLVF_Updater {
 				'timeout' => 15,
 				'headers' => array(
 					'Accept'     => 'application/vnd.github+json',
-					'User-Agent' => 'HazloListo-Updater',
+					'User-Agent' => 'Huubik-Updater',
 				),
 			)
 		);
@@ -212,7 +212,7 @@ class HLVF_Updater {
 			'slug'        => $this->slug,
 			'plugin'      => $this->basename,
 			'new_version' => $version,
-			'url'         => 'https://hazlolisto.com',
+			'url'         => 'https://huubik.app',
 			'package'     => $package,
 			'tested'      => get_bloginfo( 'version' ),
 		);
@@ -226,7 +226,7 @@ class HLVF_Updater {
 	private function format_changelog( array $release ): string {
 		$body = (string) ( $release['body'] ?? '' );
 		if ( '' === $body ) {
-			return esc_html__( 'Sin notas de versión.', 'hazlolisto-verifactu' );
+			return esc_html__( 'Sin notas de versión.', 'huubik-factuwoo' );
 		}
 		return wpautop( esc_html( $body ) );
 	}

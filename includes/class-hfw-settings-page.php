@@ -1,11 +1,11 @@
 <?php
 /**
- * Pestaña "HazloListo" en WooCommerce → Ajustes.
+ * Pestaña "Huubik" en WooCommerce → Ajustes.
  *
  * Este archivo se carga de forma DIFERIDA (dentro del filtro woocommerce_get_settings_pages),
  * cuando WC_Settings_Page ya está definida.
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -17,11 +17,11 @@ if ( ! class_exists( 'WC_Settings_Page' ) ) {
 /**
  * Página de ajustes integrada en WooCommerce.
  */
-class HLVF_Settings_Page extends WC_Settings_Page {
+class HFW_Settings_Page extends WC_Settings_Page {
 
 	public function __construct() {
-		$this->id    = 'hazlolisto';
-		$this->label = __( 'HazloListo', 'hazlolisto-verifactu' );
+		$this->id    = 'huubik';
+		$this->label = __( 'Huubik', 'huubik-factuwoo' );
 		parent::__construct();
 	}
 
@@ -32,7 +32,7 @@ class HLVF_Settings_Page extends WC_Settings_Page {
 	 * @return array
 	 */
 	public function get_settings( $current_section = '' ) {
-		return HLVF_Settings::get_fields();
+		return HFW_Settings::get_fields();
 	}
 
 	/**
@@ -40,6 +40,6 @@ class HLVF_Settings_Page extends WC_Settings_Page {
 	 */
 	public function save() {
 		parent::save();
-		HLVF_Settings::test_connection();
+		HFW_Settings::test_connection();
 	}
 }

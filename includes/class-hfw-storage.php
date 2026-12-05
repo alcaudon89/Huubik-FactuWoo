@@ -3,17 +3,17 @@
  * Almacenamiento local de los PDF de factura dentro de uploads, con el listado de directorio
  * bloqueado y nombres de archivo no adivinables.
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Guarda los PDF descargados de HazloListo en `uploads/hazlolisto-facturas/`.
+ * Guarda los PDF descargados de Huubik en `uploads/huubik-facturas/`.
  */
-class HLVF_Storage {
+class HFW_Storage {
 
-	private const SUBDIR = 'hazlolisto-facturas';
+	private const SUBDIR = 'huubik-facturas';
 
 	/**
 	 * Ruta absoluta de la carpeta de facturas.
@@ -62,7 +62,7 @@ class HLVF_Storage {
 	 */
 	public static function save_pdf( string $bytes, string $etiqueta ) {
 		if ( ! self::ensure_dir() ) {
-			return new WP_Error( 'hlvf_storage_mkdir', __( 'No se pudo crear la carpeta de facturas en uploads.', 'hazlolisto-verifactu' ) );
+			return new WP_Error( 'hfw_storage_mkdir', __( 'No se pudo crear la carpeta de facturas en uploads.', 'huubik-factuwoo' ) );
 		}
 
 		$safe = sanitize_file_name( $etiqueta );
@@ -73,7 +73,7 @@ class HLVF_Storage {
 
 		$written = file_put_contents( $path, $bytes ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( false === $written ) {
-			return new WP_Error( 'hlvf_storage_write', __( 'No se pudo escribir el PDF en uploads.', 'hazlolisto-verifactu' ) );
+			return new WP_Error( 'hfw_storage_write', __( 'No se pudo escribir el PDF en uploads.', 'huubik-factuwoo' ) );
 		}
 
 		return array(

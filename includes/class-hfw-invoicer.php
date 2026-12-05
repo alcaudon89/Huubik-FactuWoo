@@ -1,8 +1,8 @@
 <?php
 /**
- * Traduce un pedido de WooCommerce a una factura de HazloListo y la emite.
+ * Traduce un pedido de WooCommerce a una factura de Huubik y la emite.
  *
- * @package HazloListo\VeriFactu
+ * @package Huubik\FactuWoo
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,22 +10,22 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Lógica de facturación de pedidos.
  */
-class HLVF_Invoicer {
+class HFW_Invoicer {
 
 	/** Metadatos que el plugin guarda en el pedido. */
-	public const META_FACTURA_ID = '_hlvf_factura_id';
-	public const META_NUMERO     = '_hlvf_numero';
-	public const META_PDF_URL    = '_hlvf_pdf_url';
-	public const META_PDF_PATH   = '_hlvf_pdf_path';
-	public const META_STATUS     = '_hlvf_status';
-	public const META_ERROR      = '_hlvf_error';
-	public const META_NIF        = '_hlvf_nif';
-	public const META_COMPLETA   = '_hlvf_factura_completa';
+	public const META_FACTURA_ID = '_hfw_factura_id';
+	public const META_NUMERO     = '_hfw_numero';
+	public const META_PDF_URL    = '_hfw_pdf_url';
+	public const META_PDF_PATH   = '_hfw_pdf_path';
+	public const META_STATUS     = '_hfw_status';
+	public const META_ERROR      = '_hfw_error';
+	public const META_NIF        = '_hfw_nif';
+	public const META_COMPLETA   = '_hfw_factura_completa';
 
-	private HLVF_Api_Client $api;
+	private HFW_Api_Client $api;
 
 	public function __construct() {
-		$this->api = new HLVF_Api_Client();
+		$this->api = new HFW_Api_Client();
 	}
 
 	/**
@@ -35,7 +35,7 @@ class HLVF_Invoicer {
 	 * @param int $order_id Id del pedido.
 	 */
 	public function maybe_invoice_order( int $order_id ): void {
-		if ( 'yes' !== HLVF_Settings::get( 'enabled', 'no' ) ) {
+		if ( 'yes' !== HFW_Settings::get( 'enabled', 'no' ) ) {
 			return;
 		}
 		$order = wc_get_order( $order_id );
@@ -55,11 +55,11 @@ class HLVF_Invoicer {
 	 * @return array|WP_Error Cuerpo de la factura emitida o error.
 	 */
 	public function invoice_order( WC_Order $order ) {
-		if ( ! HLVF_Settings::is_configured() ) {
-			return $this->fail( $order, new WP_Error( 'hlvf_not_configured', __( 'El plugin no está configurado.', 'hazlolisto-verifactu' ) ) );
+		if ( ! HFW_Settings::is_configured() ) {
+			return $this->fail( $order, new WP_Error( 'hfw_not_configured', __( 'El plugin no está configurado.', 'huubik-factuwoo' ) ) );
 		}
 		if ( $order->get_meta( self::META_FACTURA_ID ) ) {
-			return new WP_Error( 'hlvf_already', __( 'El pedido ya está facturado.', 'hazlolisto-verifactu' ) );
+			return new WP_Error( 'hfw_already', __( 'El pedido ya está facturado.', 'huubik-factuwoo' ) );
 		}
 
 		$cliente = $this->api->upsert_client( $this->client_external_id( $order ), $this->build_customer_payload( $order ) );
@@ -67,13 +67,13 @@ class HLVF_Invoicer {
 			return $this->fail( $order, $cliente );
 		}
 		if ( empty( $cliente['erp_id'] ) ) {
-			return $this->fail( $order, new WP_Error( 'hlvf_no_erp_id', __( 'La API no devolvió el id del cliente.', 'hazlolisto-verifactu' ) ) );
+			return $this->fail( $order, new WP_Error( 'hfw_no_erp_id', __( 'La API no devolvió el id del cliente.', 'huubik-factuwoo' ) ) );
 		}
 
 		$payload = array(
-			'emisor_id'       => (string) HLVF_Settings::get( 'emisor_id' ),
+			'emisor_id'       => (string) HFW_Settings::get( 'emisor_id' ),
 			'cliente_id'      => (string) $cliente['erp_id'],
-			'serie_id'        => (string) HLVF_Settings::get( 'serie_id' ),
+			'serie_id'        => (string) HFW_Settings::get( 'serie_id' ),
 			'tipo'            => $this->resolve_tipo( $order ),
 			'idempotency_key' => $this->idempotency_key( $order ),
 			'lineas'          => $this->build_lines( $order ),
@@ -84,7 +84,7 @@ class HLVF_Invoicer {
 		}
 
 		if ( empty( $payload['lineas'] ) ) {
-			return $this->fail( $order, new WP_Error( 'hlvf_no_lines', __( 'El pedido no tiene líneas facturables.', 'hazlolisto-verifactu' ) ) );
+			return $this->fail( $order, new WP_Error( 'hfw_no_lines', __( 'El pedido no tiene líneas facturables.', 'huubik-factuwoo' ) ) );
 		}
 
 		$factura = $this->api->create_factura( $payload );
@@ -94,7 +94,7 @@ class HLVF_Invoicer {
 
 		$factura_id = (string) ( $factura['id'] ?? '' );
 		if ( '' === $factura_id ) {
-			return $this->fail( $order, new WP_Error( 'hlvf_no_factura_id', __( 'La API no devolvió el id de la factura.', 'hazlolisto-verifactu' ) ) );
+			return $this->fail( $order, new WP_Error( 'hfw_no_factura_id', __( 'La API no devolvió el id de la factura.', 'huubik-factuwoo' ) ) );
 		}
 
 		$emitida = $this->api->emitir( $factura_id );
@@ -115,13 +115,13 @@ class HLVF_Invoicer {
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: invoice number */
-				__( 'Factura VeriFactu emitida en HazloListo: %s', 'hazlolisto-verifactu' ),
+				__( 'Factura VeriFactu emitida en Huubik: %s', 'huubik-factuwoo' ),
 				$emitida['numero'] ?? $factura_id
 			)
 		);
 		$order->save();
 
-		HLVF_Logger::info( 'Factura emitida', array( 'order' => $order->get_id(), 'numero' => $emitida['numero'] ?? null ) );
+		HFW_Logger::info( 'Factura emitida', array( 'order' => $order->get_id(), 'numero' => $emitida['numero'] ?? null ) );
 
 		return $emitida;
 	}
@@ -137,19 +137,19 @@ class HLVF_Invoicer {
 	private function store_pdf( WC_Order $order, string $factura_id, string $etiqueta ): void {
 		$bytes = $this->api->get_pdf( $factura_id );
 		if ( ! is_wp_error( $bytes ) ) {
-			$saved = HLVF_Storage::save_pdf( $bytes, $etiqueta );
+			$saved = HFW_Storage::save_pdf( $bytes, $etiqueta );
 			if ( ! is_wp_error( $saved ) ) {
 				$previo = (string) $order->get_meta( self::META_PDF_PATH );
 				if ( '' !== $previo && $previo !== $saved['path'] ) {
-					HLVF_Storage::delete( $previo );
+					HFW_Storage::delete( $previo );
 				}
 				$order->update_meta_data( self::META_PDF_URL, esc_url_raw( $saved['url'] ) );
 				$order->update_meta_data( self::META_PDF_PATH, $saved['path'] );
 				return;
 			}
-			HLVF_Logger::error( 'No se pudo guardar el PDF local', array( 'order' => $order->get_id(), 'error' => $saved->get_error_message() ) );
+			HFW_Logger::error( 'No se pudo guardar el PDF local', array( 'order' => $order->get_id(), 'error' => $saved->get_error_message() ) );
 		} else {
-			HLVF_Logger::error( 'No se pudo descargar el PDF', array( 'order' => $order->get_id(), 'error' => $bytes->get_error_message() ) );
+			HFW_Logger::error( 'No se pudo descargar el PDF', array( 'order' => $order->get_id(), 'error' => $bytes->get_error_message() ) );
 		}
 
 		// Fallback: enlace firmado remoto (caduca, pero deja algo utilizable al momento).
@@ -166,7 +166,7 @@ class HLVF_Invoicer {
 		$company = $order->get_billing_company();
 		$name    = trim( $order->get_formatted_billing_full_name() );
 		if ( '' === $name ) {
-			$name = $company ?: ( $order->get_billing_email() ?: __( 'Cliente', 'hazlolisto-verifactu' ) );
+			$name = $company ?: ( $order->get_billing_email() ?: __( 'Cliente', 'huubik-factuwoo' ) );
 		}
 
 		$address_1 = $order->get_billing_address_1();
@@ -195,7 +195,7 @@ class HLVF_Invoicer {
 	 * @return array<int,array>
 	 */
 	private function build_lines( WC_Order $order ): array {
-		$tax_map = HLVF_Settings::get_tax_map();
+		$tax_map = HFW_Settings::get_tax_map();
 		$lineas  = array();
 
 		foreach ( $order->get_items() as $item ) {
@@ -214,7 +214,7 @@ class HLVF_Invoicer {
 		$ship_total = (float) $order->get_shipping_total();
 		if ( abs( $ship_total ) > 0.00001 ) {
 			$lineas[] = $this->line(
-				__( 'Envío', 'hazlolisto-verifactu' ),
+				__( 'Envío', 'huubik-factuwoo' ),
 				1,
 				$ship_total,
 				(float) $order->get_shipping_tax(),
@@ -270,12 +270,12 @@ class HLVF_Invoicer {
 	 * F1 (completa) o F2 (simplificada) según ajustes y NIF disponible.
 	 */
 	private function resolve_tipo( WC_Order $order ): string {
-		if ( 'f2' === HLVF_Settings::get( 'default_tipo', 'auto' ) ) {
+		if ( 'f2' === HFW_Settings::get( 'default_tipo', 'auto' ) ) {
 			return 'f2';
 		}
 		$nif      = $this->get_nif( $order );
 		$completa = 'yes' === $order->get_meta( self::META_COMPLETA );
-		if ( $nif && ( $completa || 'auto' === HLVF_Settings::get( 'default_tipo', 'auto' ) ) ) {
+		if ( $nif && ( $completa || 'auto' === HFW_Settings::get( 'default_tipo', 'auto' ) ) ) {
 			return 'f1';
 		}
 		return $nif ? 'f1' : 'f2';
@@ -322,12 +322,12 @@ class HLVF_Invoicer {
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: error message */
-				__( 'Error al facturar en HazloListo: %s', 'hazlolisto-verifactu' ),
+				__( 'Error al facturar en Huubik: %s', 'huubik-factuwoo' ),
 				$error->get_error_message()
 			)
 		);
 		$order->save();
-		HLVF_Logger::error( 'Fallo al facturar', array( 'order' => $order->get_id(), 'error' => $error->get_error_message() ) );
+		HFW_Logger::error( 'Fallo al facturar', array( 'order' => $order->get_id(), 'error' => $error->get_error_message() ) );
 		return $error;
 	}
 }
